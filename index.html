@@ -1,0 +1,374 @@
+<!-- ABSS Calculadora v5 - This file is very long. Key fixes in this version:
+  FIX 1: Calendar date comparisons now use isoD() string comparison instead of Date object >= <= 
+  FIX 2: Rest ranges start/end normalized to ISO strings for consistent comparison
+  FIX 3: Print annexe shows "Inicio (día completo/parcial)" and "Término (día completo, inclusive)"
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABSS — Calculadora de Descanso v5</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ny:#1F4E79;--nyd:#163a5c;--nyl:#2E75B6;--ac:#E8792B;--wh:#FFF;--ow:#F4F6F9;--lg:#E8ECF1;--mg:#8899AA;--dk:#1A2332;--gn:#2D8B4E;--gnl:#D5EDDB;--rd:#C00000;--rdl:#FDDEDE;--yl:#BF9000;--yll:#FFF5D6}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:'DM Sans',sans-serif;background:var(--ow);color:var(--dk);min-height:100vh}
+.hdr{background:linear-gradient(135deg,var(--ny),var(--nyd));padding:18px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.15)}.hdr-b{display:flex;align-items:center;gap:12px}.hdr-l{width:40px;height:40px;background:var(--ac);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px}.hdr h1{color:#fff;font-size:16px;font-weight:600}.hdr h1 span{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.6)}.hdr-n{display:flex;gap:4px}.nb{padding:8px 16px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;color:rgba(255,255,255,.7);background:0 0}.nb:hover{background:rgba(255,255,255,.1);color:#fff}.nb.on{background:rgba(255,255,255,.15);color:#fff}
+.ctr{max-width:1100px;margin:0 auto;padding:24px}.vw{display:none}.vw.on{display:block}
+.cd{background:var(--wh);border-radius:16px;border:1px solid var(--lg);box-shadow:0 1px 3px rgba(31,78,121,.06);padding:24px;margin-bottom:18px}.ct{font-size:14px;font-weight:600;color:var(--ny);margin-bottom:16px;display:flex;align-items:center;gap:8px}.ct .bg{font-size:9px;padding:2px 7px;border-radius:16px;background:var(--ny);color:#fff;font-weight:500}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ff{display:flex;flex-direction:column;gap:4px}.ff.full{grid-column:1/-1}
+.ff label{font-size:11px;font-weight:500;color:var(--mg);text-transform:uppercase;letter-spacing:.5px}
+.ff input,.ff select{padding:9px 12px;border:1.5px solid var(--lg);border-radius:8px;font-family:inherit;font-size:13px;color:var(--dk);background:#fff;outline:0}.ff input:focus,.ff select:focus{border-color:var(--nyl);box-shadow:0 0 0 3px rgba(46,117,182,.12)}
+.ff .mi{font-family:'JetBrains Mono',monospace;font-size:14px}
+.dtr{display:flex;gap:8px;align-items:flex-end}.dtr .ff{flex:1}.dtr .tf{flex:0 0 140px}
+.rg{display:flex;gap:8px;margin-top:2px}.ro{flex:1}.ro input[type=radio]{display:none}.ro label{display:block;padding:11px 14px;border:1.5px solid var(--lg);border-radius:8px;text-align:center;cursor:pointer;font-size:12px;font-weight:500;color:var(--dk)}.ro input:checked+label{border-color:var(--ny);background:rgba(31,78,121,.06);color:var(--ny);box-shadow:0 0 0 1px var(--ny)}
+.ht{margin-top:5px;padding:7px 10px;border-radius:6px;font-size:11px;font-weight:500;display:none}.ht.sh{display:block}.ht.am{background:#e8f5e9;color:#2e7d32;border-left:3px solid #2e7d32}.ht.pm{background:#fff3e0;color:#e65100;border-left:3px solid #e65100}
+.btn{padding:10px 22px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px}.bp{background:var(--ny);color:#fff}.bp:hover{background:var(--nyd)}.ba{background:var(--ac);color:#fff}.ba:hover{background:#d06820}.bo{background:0 0;color:var(--ny);border:1.5px solid var(--lg)}.bo:hover{border-color:var(--ny)}.bd{background:0 0;color:var(--rd);border:1.5px solid var(--rdl)}.bd:hover{background:var(--rdl)}.bs{padding:6px 12px;font-size:11px}.bgg{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;flex-wrap:wrap}
+.step{display:none;animation:sIn .3s ease}.step.on{display:block}@keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.rg4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.rc{background:var(--ow);border-radius:10px;padding:14px;text-align:center;border:1px solid var(--lg)}.rc.hl{background:linear-gradient(135deg,var(--ny),var(--nyl));border:none}.rc.hl .rv,.rc.hl .rl{color:#fff}.rv{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--ny)}.rl{font-size:9px;color:var(--mg);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+.rd{background:var(--ow);border-radius:10px;padding:12px 16px;margin-bottom:10px;border-left:3px solid var(--ny)}.rd h4{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--mg);margin-bottom:3px}.rd p{font-size:12px;color:var(--dk);line-height:1.4}
+.cs{background:var(--yll);border-radius:10px;padding:12px 16px;margin-top:10px;border-left:3px solid var(--yl)}.cs h4{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--yl);margin-bottom:5px;font-weight:600}.csg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.csi{text-align:center}.csi .v{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600}.csi .l{font-size:9px;color:var(--mg)}
+.fb{background:var(--rdl);border-radius:10px;padding:12px 16px;margin-top:10px;border-left:3px solid var(--rd)}.fb h4{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--rd);margin-bottom:5px;font-weight:600}
+.fer-check{margin-top:6px}.fer-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px}.fer-item input{width:15px;height:15px}.fer-item .fd{font-weight:600;min-width:80px}.fer-item .fn{color:var(--mg)}
+.frs{margin-top:14px;padding:14px 16px;background:var(--ow);border-radius:10px;border:1px solid var(--lg)}.frs.dis{opacity:.4;pointer-events:none}.frs label.cbl{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;cursor:pointer;text-transform:none;letter-spacing:0}.frs input[type=checkbox]{width:15px;height:15px}
+.cal{margin-top:14px}.cal-lg{display:flex;gap:12px;margin-bottom:8px;flex-wrap:wrap}.cal-li{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--mg)}.cal-dt{width:11px;height:11px;border-radius:2px}
+.cal-ms{display:flex;gap:12px;flex-wrap:wrap}.cal-m{flex:0 0 auto;min-width:210px}.cal-mt{font-size:11px;font-weight:600;color:var(--ny);margin-bottom:3px}.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}.cal-h{font-size:8px;font-weight:600;color:var(--mg);padding:2px 0}
+.cal-d{width:28px;height:24px;display:flex;align-items:center;justify-content:center;font-size:10px;border-radius:2px;font-weight:500;position:relative}.cal-d.empty{visibility:hidden}.cal-d.off{color:#ccc}.cal-d.movil{background:#FFF3E0;color:#E65100;font-weight:700}.cal-d.work{background:var(--ny);color:#fff}.cal-d.rest{background:var(--gn);color:#fff}.cal-d.wkoff{color:#ccc;font-style:italic}
+.cal-d.half{background:linear-gradient(135deg,var(--gnl) 50%,var(--gn) 50%);color:var(--dk);font-weight:600}
+.cal-d.fer::after{content:'';position:absolute;top:0;right:0;width:5px;height:5px;border-radius:50%;background:var(--rd)}.cal-d.work.fer{background:#8B0000}.cal-d.rest.fer{background:#1a6b3a}
+.hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}.hh h2{font-size:18px;font-weight:700;color:var(--ny)}.sb{display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap}.si{background:var(--wh);border:1px solid var(--lg);border-radius:10px;padding:12px 18px;flex:1;min-width:110px;text-align:center}.si .v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--ny)}.si .l{font-size:9px;color:var(--mg);text-transform:uppercase;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:11px}thead th{text-align:left;padding:7px 10px;font-size:9px;text-transform:uppercase;color:var(--mg);font-weight:600;border-bottom:2px solid var(--lg);white-space:nowrap}tbody td{padding:8px 10px;border-bottom:1px solid var(--lg)}tbody tr:hover{background:rgba(31,78,121,.02)}.tag{display:inline-block;padding:2px 7px;border-radius:14px;font-size:9px;font-weight:600}.t52{background:#D6E4F0;color:var(--ny)}.t43{background:#FCE4D6;color:#C55A11}.mono{font-family:'JetBrains Mono',monospace;font-weight:500}.es{text-align:center;padding:40px;color:var(--mg)}.act{display:flex;gap:3px}
+.mo{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}.mo.sh{display:flex}.ml{background:#fff;border-radius:16px;padding:24px;max-width:620px;width:92%;max-height:90vh;overflow-y:auto}.ml h3{font-size:15px;color:var(--ny);margin-bottom:14px}
+.pt{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px}.pt th,.pt td{border:1px solid #ccc;padding:5px 8px;text-align:left}.pt th{background:var(--ny);color:#fff;font-weight:600;font-size:9px;text-transform:uppercase}
+.pv{display:none}
+@media print{body *{visibility:hidden}.pv,.pv *{visibility:visible!important}.pv{display:block!important;position:fixed;top:0;left:0;width:100%;background:#fff;padding:20px 25px;font-size:10px;overflow:visible}.hdr,.ctr{display:none!important}.cal-d{width:22px;height:20px;font-size:8px;border:1px solid #eee}.cal-d.work{background:#1F4E79!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal-d.rest{background:#2D8B4E!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal-d.half{background:linear-gradient(135deg,#D5EDDB 50%,#2D8B4E 50%)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal-d.fer::after{background:#C00000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cal-m{page-break-inside:avoid;break-inside:avoid}.p-sigs{page-break-inside:avoid;break-inside:avoid}}
+@media(max-width:768px){.fg{grid-template-columns:1fr}.rg4{grid-template-columns:1fr 1fr}.csg,.rg,.sb{flex-direction:column}.hdr{flex-direction:column;gap:8px}.hdr-n{width:100%}.nb{flex:1;text-align:center}.dtr{flex-direction:column}.dtr .tf{flex:auto}}
+</style>
+</head>
+<body>
+<header class="hdr"><div class="hdr-b"><div class="hdr-l">AB</div><h1>Calculadora de Descanso <span>PT-OPR-01 Rev.0 · AB Surveying Solutions</span></h1></div><nav class="hdr-n"><button class="nb on" onclick="showV('calc',this)">Calculadora</button><button class="nb" onclick="showV('hist',this)">Historial</button></nav></header>
+<div class="ctr">
+<div id="vw-calc" class="vw on">
+<div id="step1" class="step on">
+<div class="cd"><div class="ct">Identificación <span class="bg">SECCIÓN 1-2</span></div><div class="fg"><div class="ff"><label>Proyecto / Servicio</label><input type="text" id="f_proy"></div><div class="ff"><label>Código Interno ABSS</label><input type="text" id="f_cod" placeholder="S26XXX_XXX"></div><div class="ff"><label>Cliente / Mandante</label><input type="text" id="f_cli"></div><div class="ff"><label>Nombre del Colaborador</label><select id="f_col" onchange="onCol()"><option value="">Seleccionar...</option></select></div><div class="ff"><label>Cargo (automático)</label><input type="text" id="f_car" readonly style="background:#f8f8f8"></div><div class="ff"><label>Área</label><select id="f_area"><option value="">Seleccionar...</option><option>Proyectos</option><option>Procesamiento</option><option>Seguridad / HSEC</option><option>Coordinación</option><option>Administración</option><option>Gerencia</option></select></div></div></div>
+<div class="cd"><div class="ct">Antecedentes <span class="bg">SECCIÓN 3</span></div><div class="fg"><div class="ff full"><label>Fecha y hora de movilización</label><div class="dtr"><div class="ff"><input type="date" id="f_fi"></div><div class="ff tf"><select id="f_hr"></select></div></div><div id="amH" class="ht"></div></div><div class="ff full"><label>Fecha de término (último día en terreno)</label><input type="date" id="f_ft"></div><div class="ff full"><label>Modalidad</label><div class="rg"><div class="ro"><input type="radio" name="mod" id="m52" value="5x2" checked><label for="m52">Jornada Ordinaria (L-V, 5x2)</label></div><div class="ro"><input type="radio" name="mod" id="m43" value="4x3"><label for="m43">Días Corridos (4x3)</label></div></div></div><div class="ff"><label>Valor día ordinario CLP (ref: $33.333)</label><input type="text" id="f_vd" class="mi" value="$33.333" oninput="fCLP(this)"></div></div><div class="bgg"><button class="btn bo" onclick="limpar()">Limpiar</button><button class="btn bp" onclick="calc()">Calcular Descanso</button></div></div></div>
+<div id="step2" class="step"><div class="cd" style="border-top:3px solid var(--ny)"><div class="ct">Resultado <span class="bg" style="background:var(--gn)">PASO 2</span></div><div class="rg4"><div class="rc"><div class="rv" id="r_mv">—</div><div class="rl">Movilización</div></div><div class="rc"><div class="rv" id="r_dt">—</div><div class="rl">Días Efectivos</div></div><div class="rc hl"><div class="rv" id="r_dd">—</div><div class="rl">Días Descanso</div></div><div class="rc"><div class="rv" id="r_tp">—</div><div class="rl">Tipo</div></div></div><div class="rd"><h4>Movilización</h4><p id="r_movil">—</p></div><div class="rd"><h4>Fecha efectiva inicio labores en terreno</h4><p id="r_p1">—</p></div><div class="rd"><h4>Fecha término labores en terreno</h4><p id="r_ft">—</p></div><div class="rd"><h4>Modalidad aplicada</h4><p id="r_mod">—</p></div><div class="rd"><h4>Detalle del cálculo</h4><p id="r_det">—</p></div><div class="cs" id="r_ces" style="display:none"><h4>Cesión Parcial (hasta 50%)</h4><div class="csg"><div class="csi"><div class="v" id="c_d">—</div><div class="l">Días cedidos</div></div><div class="csi"><div class="v" id="c_r">—</div><div class="l">Días descansados</div></div><div class="csi"><div class="v" id="c_m">—</div><div class="l">Bono est.</div></div></div></div><div class="fb" id="r_fb" style="display:none"><h4>Feriados en período de trabajo</h4><p style="font-size:11px;margin-bottom:6px">Confirme cuáles feriados se trabajaron:</p><div id="ferChk" class="fer-check"></div></div><div id="cal1" class="cal"></div></div>
+<div class="cd" style="border-top:2px solid var(--ac)" id="descCard"><div class="ct">Seleccionar Inicio del Descanso</div><div id="descOk"><div class="fg"><div class="ff"><label>Fecha inicio del descanso</label><input type="date" id="f_di"></div><div class="ff"><div class="frs" id="frs"><label class="cbl"><input type="checkbox" id="f_fr" onchange="onFr()"> Fraccionar descanso en 2 períodos</label><div id="frd" style="display:none;margin-top:8px"><div class="ff"><label>Fecha inicio segundo período</label><input type="date" id="f_di2"><p id="frL" style="font-size:10px;color:var(--mg);margin-top:3px"></p></div></div></div></div></div></div><div id="descNo" style="display:none;padding:16px;background:var(--lg);border-radius:10px;text-align:center"><p style="font-size:13px;color:var(--mg);font-weight:500">⚠ No se generaron días de descanso para este período.<br>No es posible seleccionar fecha de inicio de descanso.</p></div><div class="bgg"><button class="btn bo" onclick="goS(1)">← Volver</button><button class="btn bp" id="btnCont" onclick="cont()">Continuar →</button></div></div></div>
+<div id="step3" class="step"><div class="cd" style="border-top:3px solid var(--gn)"><div class="ct">Resumen Final <span class="bg" style="background:var(--gn)">PASO 3</span></div><div class="rg4"><div class="rc"><div class="rv" id="f_dt2">—</div><div class="rl">Días Trabajados</div></div><div class="rc hl"><div class="rv" id="f_dd2">—</div><div class="rl">Días Descanso</div></div><div class="rc"><div class="rv" id="f_fe2">0</div><div class="rl">Feriados Trab.</div></div><div class="rc"><div class="rv" id="f_tp2">—</div><div class="rl">Tipo</div></div></div><div class="rd"><h4>Inicio efectivo labores</h4><p id="f_p1f">—</p></div><div class="rd"><h4>Término labores</h4><p id="f_ftf">—</p></div><div class="rd"><h4>Período de descanso</h4><p id="f_per">—</p></div><div class="rd" id="f_p2w" style="display:none"><h4>Segundo período (fraccionado)</h4><p id="f_pe2">—</p></div><div id="cal2" class="cal"></div><div class="bgg"><button class="btn bo" onclick="goS(2)">← Volver</button><button class="btn bo bs" onclick="printAnx()">🖨️ Imprimir Anexo</button><button class="btn ba" onclick="finalize()">Finalizar y Guardar</button></div></div></div>
+</div>
+<div id="vw-hist" class="vw"><div class="hh"><h2>Historial</h2><div><button class="btn bo bs" onclick="expCSV()">📥 CSV</button><button class="btn bd bs" onclick="clrH()" style="margin-left:4px">Limpiar</button></div></div><div class="sb" id="stB"></div><div class="cd" style="padding:0;overflow-x:auto"><div id="hTbl"></div></div></div>
+</div>
+<div class="pv" id="pV"></div>
+<div class="mo" id="mO"><div class="ml" id="mC"></div></div>
+
+<script>
+const COL=[{n:"Bohn, Alberto André",c:"Gerente General"},{n:"Chauca, Dangely Khiabet",c:"Prevencionista de Riesgo"},{n:"De La Barrera, Rodrigo Ariel",c:"Prevencionista de Riesgo"},{n:"Dinamarca, Felipe Alexander",c:"Ingeniero/a de Procesamientos"},{n:"Gálvez, Bernardita Esdras",c:"Administrativa"},{n:"González, Matías Exequiel",c:"Coordinador de Proyectos"},{n:"Guerrero, Cristobal Gabriel",c:"Líder de Procesamiento"},{n:"Messer, Ottmar Noel",c:"Ingeniero de Proyectos"},{n:"Olmedo, Eduardo Manuel",c:"Operador Georradar Senior"},{n:"Quevedo, Felipe Antonio",c:"Ing. Procesamiento - Captura 3D"},{n:"Torres, Francisco Ignacio",c:"Topógrafo"},{n:"Vargas, Claudio Esteban",c:"Ingeniero de Proyectos"},{n:"Vasquez, Julio Israel",c:"Líder de Proyectos"},{n:"Vega, Abdías Elí",c:"Alarife"},{n:"Venegas, Josefa Alejandra",c:"Ingeniera de Propuestas Trainee"}];
+const FERS={'2026-01-01':'Año Nuevo','2026-04-03':'Viernes Santo','2026-04-04':'Sábado Santo','2026-05-01':'Día del Trabajo','2026-05-21':'Glorias Navales','2026-06-29':'San Pedro y San Pablo','2026-07-16':'Virgen del Carmen','2026-08-15':'Asunción','2026-09-18':'Fiestas Patrias','2026-09-19':'Glorias del Ejército','2026-10-12':'Encuentro Dos Mundos','2026-10-31':'Iglesias Evangélicas','2026-11-01':'Todos los Santos','2026-12-08':'Inmaculada Concepción','2026-12-25':'Navidad','2027-01-01':'Año Nuevo','2027-03-26':'Viernes Santo','2027-03-27':'Sábado Santo','2027-05-01':'Día del Trabajo','2027-05-21':'Glorias Navales','2027-06-28':'San Pedro y San Pablo','2027-07-16':'Virgen del Carmen','2027-08-15':'Asunción','2027-09-17':'Viernes Fiestas Patrias','2027-09-18':'Fiestas Patrias','2027-09-19':'Glorias del Ejército','2027-10-11':'Encuentro Dos Mundos','2027-10-31':'Iglesias Evangélicas','2027-11-01':'Todos los Santos','2027-12-08':'Inmaculada Concepción','2027-12-25':'Navidad'};
+const MES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DS=['L','M','M','J','V','S','D'];
+
+// ═══ CORE DATE FNS (timezone-safe: always use T12:00 to avoid UTC shift) ═══
+function pD(s){if(!s)return null;if(s instanceof Date)return s;return new Date(s+'T12:00:00')}
+function isoD(d){if(!d)return'';const dd=d instanceof Date?d:new Date(d);return dd.getFullYear()+'-'+(dd.getMonth()+1).toString().padStart(2,'0')+'-'+dd.getDate().toString().padStart(2,'0')}
+function aD(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r}
+function fD(d){if(!d)return'—';return pD(d).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function fDL(d){if(!d)return'—';return pD(d).toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function isB(d){const w=pD(d).getDay();return w!==0&&w!==6}
+function cB(s,e){let c=0;const si=isoD(s),ei=isoD(e);let d=pD(s);while(isoD(d)<=ei){if(isB(d))c++;d=aD(d,1)}return c}
+function cC(s,e){const si=pD(s),ei=pD(e);return Math.round((ei-si)/864e5)+1}
+function trH(v){return Math.floor(v*2)/2}
+function gPDE(fi,h){const d=pD(fi);return h<12?d:aD(d,1)}
+function isFer(d){return FERS[isoD(d)]!==undefined}
+function ferNm(d){return FERS[isoD(d)]||''}
+
+// ═══ INIT ═══
+(function(){
+const s=document.getElementById('f_col');COL.forEach(c=>{const o=document.createElement('option');o.value=c.n;o.textContent=c.n;s.appendChild(o)});
+const h=document.getElementById('f_hr');for(let i=0;i<24;i++){const o=document.createElement('option');o.value=i;o.textContent=i.toString().padStart(2,'0')+':00'+(i<12?' (AM)':' (PM)');if(i===6)o.selected=true;h.appendChild(o)}
+h.addEventListener('change',uH);uH()})();
+function onCol(){const v=document.getElementById('f_col').value,c=COL.find(x=>x.n===v);document.getElementById('f_car').value=c?c.c:'';if(c){const a=document.getElementById('f_area'),g=c.c.toLowerCase();a.value=g.includes('procesamiento')||g.includes('captura')?'Procesamiento':g.includes('prevencion')?'Seguridad / HSEC':g.includes('coordinador')?'Coordinación':g.includes('administra')?'Administración':g.includes('gerente')?'Gerencia':'Proyectos'}}
+function uH(){const h=parseInt(document.getElementById('f_hr').value),e=document.getElementById('amH');e.className=h<12?'ht sh am':'ht sh pm';e.textContent=h<12?'✓ AM: día de movilización es día efectivo.':'⚠ PM: NO es día efectivo. Primer día efectivo es el siguiente.'}
+function fCLP(e){let v=e.value.replace(/[^0-9]/g,'');if(!v){e.value='';return}e.value='$'+parseInt(v).toLocaleString('es-CL')}
+function pCLP(s){return parseInt((s||'').replace(/[^0-9]/g,''))||0}
+
+// ═══ NAV ═══
+function showV(v,b){document.querySelectorAll('.vw').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));document.getElementById('vw-'+v).classList.add('on');b.classList.add('on');if(v==='hist')rH()}
+function goS(n){document.querySelectorAll('.step').forEach(x=>x.classList.remove('on'));document.getElementById('step'+n).classList.add('on');window.scrollTo({top:0,behavior:'smooth'})}
+
+// ═══ CALENDAR (KEY FIX: all comparisons via isoD strings) ═══
+function rCal(id,p1Iso,ftIso,rests,mod,fMovIso,hr,showR,cFers){
+  const c=document.getElementById(id);if(!c)return;
+  let h='<div class="cal-lg">';
+  if(hr>=12)h+='<div class="cal-li"><div class="cal-dt" style="background:#FFF3E0;border:1px solid #E65100"></div>Movilización</div>';
+  h+='<div class="cal-li"><div class="cal-dt" style="background:var(--ny)"></div>Día trabajado</div>';
+  if(showR){h+='<div class="cal-li"><div class="cal-dt" style="background:var(--gn)"></div>Descanso</div>';h+='<div class="cal-li"><div class="cal-dt" style="background:linear-gradient(135deg,var(--gnl) 50%,var(--gn) 50%)"></div>½ día</div>'}
+  h+='<div class="cal-li"><div class="cal-dt" style="background:#fff;border:2px solid var(--rd);position:relative"><span style="position:absolute;top:-1px;right:-1px;width:4px;height:4px;border-radius:50%;background:var(--rd)"></span></div>Feriado</div></div><div class="cal-ms">';
+
+  // Range: complete months from movilización to last rest day (FIX: use endIso strings)
+  const movMonth=pD(fMovIso);const cs=new Date(movMonth.getFullYear(),movMonth.getMonth(),1);
+  let lastIso=ftIso;
+  if(showR&&rests.length>0)rests.forEach(r=>{if(r.endIso&&r.endIso>lastIso)lastIso=r.endIso});
+  const lastDate=pD(lastIso);
+  const ce=new Date(lastDate.getFullYear(),lastDate.getMonth()+1,0);
+
+  let ma=new Date(cs);
+  while(ma<=ce){
+    const y=ma.getFullYear(),m=ma.getMonth(),ud=new Date(y,m+1,0).getDate();
+    const dw=(new Date(y,m,1).getDay()||7);
+    h+=`<div class="cal-m"><div class="cal-mt">${MES[m+1]} ${y}</div><div class="cal-g">`;
+    DS.forEach(d=>{h+=`<div class="cal-h">${d}</div>`});
+    for(let i=1;i<dw;i++)h+='<div class="cal-d empty"></div>';
+    for(let day=1;day<=ud;day++){
+      const curIso=y+'-'+(m+1).toString().padStart(2,'0')+'-'+day.toString().padStart(2,'0');
+      let cls='cal-d';const fer=FERS[curIso]!==undefined;
+
+      // Check rest ranges
+      let inRest=false,isHalf=false;
+      if(showR)rests.forEach(r=>{
+        if(curIso>=r.startIso&&curIso<=r.endIso){inRest=true;if(r.halfDay&&curIso===r.startIso)isHalf=true}
+      });
+
+      // Determine class
+      if(hr>=12&&curIso===fMovIso&&!inRest){cls+=' movil'}
+      else if(curIso>=p1Iso&&curIso<=ftIso){
+        if(mod==='5x2'&&!isB(curIso)){cls+=' wkoff'}
+        else if(fer&&cFers&&!cFers.includes(curIso)){cls+=' off'}
+        else{cls+=' work'}
+      }
+      else if(inRest){cls+=isHalf?' half':' rest'}
+      else{cls+=' off'}
+      if(fer)cls+=' fer';
+      h+=`<div class="${cls}">${day}</div>`;
+    }
+    h+='</div></div>';ma=new Date(y,m+1,1);
+  }
+  h+='</div>';c.innerHTML=h;
+}
+
+// ═══ STATE ═══
+let R=null;
+
+// ═══ CALC ═══
+function calc(){
+  const fi=document.getElementById('f_fi').value,ft=document.getElementById('f_ft').value;
+  const hr=parseInt(document.getElementById('f_hr').value);
+  const mod=document.querySelector('input[name="mod"]:checked').value;
+  const vd=pCLP(document.getElementById('f_vd').value);
+  if(!fi||!ft){alert('Ingrese ambas fechas.');return}
+  if(fi>ft){alert('Término debe ser posterior.');return}
+
+  const p1=gPDE(fi,hr);const p1Iso=isoD(p1);
+  let dt,dd,tp,mt,det,frac=false;const ap=hr<12?'AM':'PM';
+
+  if(mod==='5x2'){
+    dt=cB(p1,pD(ft));const sC=Math.floor(dt/5),dP=dt%5;
+    if(sC>=4){frac=true;if(!dP){dd=14;tp='corridos';mt=`2 sem. corridas por ${sC} sem.`;det=`${sC}sem.(${dt}háb.)→14corr. Fraccionable.`}else{const b=sC*5,r=dt/b*14;dd=trH(r);tp='corridos';mt=`Prop.${sC}s+${dP}d`;det=`${b}h→14c. ${dt}h→${r.toFixed(1)},½=${dd}c`}}
+    else if(sC===3){if(!dP){dd=7;tp='corridos';mt='1 sem. corrida por 3 sem.';det='15h→7c. No fracc.'}else{const r=dt/15*7;dd=trH(r);tp='corridos';mt=`Prop.3s+${dP}d`;det=`15h→7c. ${dt}h→${r.toFixed(1)},½=${dd}c`}}
+    else if(sC===2){if(!dP){dd=3;tp='hábiles';mt='3 días háb. por 2 sem.';det='10h→3h. No fracc.'}else{const r=dt/10*3;dd=trH(r);tp='hábiles';mt=`Prop.2s+${dP}d`;det=`10h→3h. ${dt}h→${r.toFixed(1)},½=${dd}h`}}
+    else if(sC===1){if(!dP){dd=1;tp='hábil';mt='1 día háb. por 1 sem.';det='5h→1h'}else{const r=dt/5;dd=trH(r);tp='hábiles';mt=`Prop.1s+${dP}d`;det=`5h→1h. ${dt}h→${r.toFixed(1)},½=${dd}h`}}
+    else{dd=0;tp='—';mt='<1 sem.';det=`${dt}h. Evaluar con Líder.`}
+  }else{
+    dt=cC(p1,pD(ft));const r=dt/4*3;dd=trH(r);tp='corridos';mt='Fórmula 4x3';det=`${dt}c÷4×3=${r.toFixed(1)},½=${dd}c`;
+  }
+
+  // Feriados in period
+  const ferP=[];let d2=pD(p1Iso);const e2=pD(ft);
+  while(isoD(d2)<=ft){if(FERS[isoD(d2)]){if(mod==='4x3'||(mod==='5x2'&&isB(d2)))ferP.push({date:isoD(d2),name:ferNm(d2)})}d2=aD(d2,1)}
+
+  let ces=null;
+  if(dd>0){const dc=trH(dd*.5),dr=dd-dc;let dh=dc;if(tp==='corridos')dh=Math.round(dc*5/7*10)/10;const m=vd>0?Math.round(dh*vd*1.5):0;ces={dc,dr,dh,m}}
+
+  R={proy:document.getElementById('f_proy').value,cod:document.getElementById('f_cod').value,cli:document.getElementById('f_cli').value,col:document.getElementById('f_col').value,car:document.getElementById('f_car').value,area:document.getElementById('f_area').value,fi,hr,ap,ft,mod,dt,dd,tp,mt,det,frac,ferP,cFers:[],ces,vd,p1:p1Iso,fecha:new Date().toISOString()};
+
+  // Render
+  document.getElementById('r_mv').textContent=ap;document.getElementById('r_dt').textContent=dt;document.getElementById('r_dd').textContent=dd;document.getElementById('r_tp').textContent=tp;
+  document.getElementById('r_movil').textContent=`${fDL(fi)} a las ${hr}:00 hrs (${ap})`;
+  document.getElementById('r_p1').textContent=fDL(p1Iso);
+  document.getElementById('r_ft').textContent=fDL(ft);
+  document.getElementById('r_mod').textContent=mt;document.getElementById('r_det').textContent=det;
+  if(ces){document.getElementById('c_d').textContent=ces.dc;document.getElementById('c_r').textContent=ces.dr;document.getElementById('c_m').textContent=ces.m>0?'$'+ces.m.toLocaleString('es-CL'):'—';document.getElementById('r_ces').style.display='block'}else document.getElementById('r_ces').style.display='none';
+
+  const fb=document.getElementById('r_fb');
+  if(ferP.length){fb.style.display='block';let fh='';ferP.forEach((f,i)=>{fh+=`<div class="fer-item" style="flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid var(--lg)">
+<input type="checkbox" id="fc_${i}" checked data-d="${f.date}" onchange="onFerChk(${i})">
+<span class="fd">${fD(f.date)}</span><span class="fn">${f.name}</span>
+<span id="ftp_${i}" style="margin-left:auto;display:flex;gap:4px;align-items:center">
+<select id="ftps_${i}" onchange="onFerType(${i})" style="padding:3px 6px;border:1px solid var(--lg);border-radius:4px;font-size:10px;font-family:inherit">
+<option value="completo">Día completo (8,5 HH)</option><option value="parcial">Día parcial</option></select>
+<span id="fhrs_${i}" style="display:none;align-items:center;gap:3px"><input type="number" id="fh_${i}" min="0.5" max="8.5" step="0.5" value="4" style="width:55px;padding:3px;font-size:11px;border:1px solid var(--lg);border-radius:4px;font-family:'JetBrains Mono',monospace"> HH ext.</span>
+</span></div>`});document.getElementById('ferChk').innerHTML=fh}else fb.style.display='none';
+
+  rCal('cal1',p1Iso,ft,[],mod,fi,hr,false,null);
+
+  // If dd=0, hide date picker but allow continuing for traceability
+  if(dd===0){
+    document.getElementById('descOk').style.display='none';
+    document.getElementById('descNo').style.display='block';
+    document.getElementById('btnCont').disabled=false;
+    document.getElementById('btnCont').style.opacity='1';
+  }else{
+    document.getElementById('descOk').style.display='block';
+    document.getElementById('descNo').style.display='none';
+    document.getElementById('btnCont').disabled=false;
+    document.getElementById('btnCont').style.opacity='1';
+    document.getElementById('f_di').value=isoD(aD(pD(ft),1));
+  }
+  const fs=document.getElementById('frs');
+  if(frac){fs.classList.remove('dis');document.getElementById('f_fr').disabled=false;updateFL()}
+  else{fs.classList.add('dis');document.getElementById('f_fr').disabled=true;document.getElementById('f_fr').checked=false;document.getElementById('frd').style.display='none'}
+  document.getElementById('f_di').addEventListener('change',updateFL);
+  goS(2);
+}
+
+function updateFL(){
+  if(!R||!R.frac)return;
+  const di=document.getElementById('f_di').value;if(!di)return;
+  const d1End=isoD(aD(pD(di),6));
+  const endMonth=new Date(pD(d1End).getFullYear(),pD(d1End).getMonth()+2,0);
+  document.getElementById('frL').textContent=`Máximo: hasta ${fD(isoD(endMonth))}`;
+  const di2=document.getElementById('f_di2');di2.max=isoD(endMonth);di2.min=isoD(aD(pD(d1End),1));
+}
+function onFr(){document.getElementById('frd').style.display=document.getElementById('f_fr').checked?'block':'none';updateFL()}
+
+// FIX 2: Feriado type handlers
+function onFerChk(i){const chk=document.getElementById('fc_'+i);const tp=document.getElementById('ftp_'+i);tp.style.display=chk.checked?'flex':'none'}
+function onFerType(i){const sel=document.getElementById('ftps_'+i);document.getElementById('fhrs_'+i).style.display=sel.value==='parcial'?'flex':'none'}
+
+// ═══ CONTINUE ═══
+function cont(){
+  if(!R)return;
+
+  // Gather confirmed feriados with type and hours (FIX 2)
+  R.cFers=[];R.ferDetail=[];
+  R.ferP.forEach((f,i)=>{
+    const chk=document.getElementById('fc_'+i);
+    if(chk&&chk.checked){
+      R.cFers.push(f.date);
+      const tipo=document.getElementById('ftps_'+i)?.value||'completo';
+      const hrs=tipo==='parcial'?parseFloat(document.getElementById('fh_'+i)?.value||0):8.5;
+      R.ferDetail.push({date:f.date,name:f.name,tipo,hrs});
+    }
+  });
+  R.ferTrab=R.cFers.length;
+  R.ferHrsTotal=R.ferDetail.reduce((s,f)=>s+f.hrs,0);
+
+  const dd=R.dd,hasHalf=dd%1!==0,isFrc=R.frac&&document.getElementById('f_fr').checked;
+  let rests=[];
+
+  // If dd=0, skip rest date logic entirely
+  if(dd===0){
+    R.dIni=null;R.dFin=null;R.dIni2=null;R.dFin2=null;
+  }else{
+    const di=document.getElementById('f_di').value;
+    if(!di){alert('Seleccione fecha de inicio del descanso.');return}
+
+    if(isFrc){
+      const di2=document.getElementById('f_di2').value;if(!di2){alert('Seleccione fecha 2° período.');return}
+      const d1End=isoD(aD(pD(di),6)),endMax=new Date(pD(d1End).getFullYear(),pD(d1End).getMonth()+2,0);
+      if(di2>isoD(endMax)){alert('2° período excede plazo máximo.');return}
+      rests=[{startIso:di,endIso:d1End,halfDay:false},{startIso:di2,endIso:isoD(aD(pD(di2),6)),halfDay:false}];
+      R.dIni=di;R.dFin=d1End;R.dIni2=di2;R.dFin2=rests[1].endIso;
+    }else{
+      let endIso;
+      if(R.tp==='corridos'){
+        const totalFull=Math.ceil(dd);endIso=isoD(aD(pD(di),totalFull-1));
+      }else{
+        let cur=pD(di),cnt=0;const totalDays=Math.ceil(dd);
+        while(cnt<totalDays){if(cnt>0){cur=aD(cur,1);while(!isB(cur))cur=aD(cur,1)}else{if(!isB(cur)){cur=aD(cur,1);while(!isB(cur))cur=aD(cur,1)}}cnt++}
+        endIso=isoD(cur);
+      }
+      rests=[{startIso:di,endIso:endIso,halfDay:hasHalf}];
+      R.dIni=di;R.dFin=endIso;R.dIni2=null;R.dFin2=null;
+    }
+  }
+
+  // Step 3
+  document.getElementById('f_dt2').textContent=R.dt;document.getElementById('f_dd2').textContent=R.dd;document.getElementById('f_fe2').textContent=R.ferTrab;document.getElementById('f_tp2').textContent=R.tp;
+  document.getElementById('f_p1f').textContent=fDL(R.p1);document.getElementById('f_ftf').textContent=fDL(R.ft);
+  if(dd===0){
+    document.getElementById('f_per').textContent='Sin descanso asociado para este período.';
+    document.getElementById('f_p2w').style.display='none';
+  }else{
+    document.getElementById('f_per').textContent=`Inicio: ${fDL(rests[0].startIso)}${hasHalf?' (½ día, desde la tarde)':' (día completo)'} — Término: ${fDL(rests[0].endIso)} (día completo, inclusive)`;
+    if(isFrc&&rests[1]){document.getElementById('f_p2w').style.display='block';document.getElementById('f_pe2').textContent=`Inicio: ${fDL(rests[1].startIso)} — Término: ${fDL(rests[1].endIso)} (inclusive)`}else document.getElementById('f_p2w').style.display='none';
+  }
+
+  rCal('cal2',R.p1,R.ft,rests,R.mod,R.fi,R.hr,dd>0,R.cFers);
+  R._rests=rests;goS(3);
+}
+
+// ═══ FINALIZE ═══
+function finalize(){if(!R){alert('Complete pasos.');return}if(!R.cod){alert('Ingrese código.');return}if(R.dd>0&&!R.dIni){alert('Complete la selección de fecha de descanso.');return}const p=getP();R.id=Date.now();p.unshift(R);saveP(p);alert('✓ Guardado.');limpar()}
+
+// ═══ PRINT ═══
+function printAnx(){
+  if(!R)return;
+  if(R.dd>0&&!R.dIni)return;
+  const cn=(R.col||'').replace(/,/g,'').replace(/\s+/g,'_');
+  document.title='Descanso_'+(R.cod||'SINCODIGO')+'_'+cn;
+  const isFr=R.dIni2!=null;const hasHalf=R.dd%1!==0;
+  const startTxt=R.dd===0?'Sin descanso':hasHalf?`${fD(R.dIni)} (½ día, desde la tarde)`:`${fD(R.dIni)} (día completo)`;
+  const endTxt=R.dd===0?'—':`${fD(R.dFin)} (día completo, inclusive)`;
+
+  // Calendar
+  const tmp=document.createElement('div');tmp.id='calPrt';tmp.className='cal';document.body.appendChild(tmp);
+  rCal('calPrt',R.p1,R.ft,R._rests||[],R.mod,R.fi,R.hr,R.dd>0,R.cFers);
+  const calH=tmp.innerHTML;document.body.removeChild(tmp);
+
+  let ferH='';if(R.ferTrab>0){ferH='<table class="pt"><tr><th>Fecha</th><th>Feriado</th><th>Tipo</th><th>HH Ext.</th></tr>';(R.ferDetail||[]).forEach(f=>{ferH+=`<tr><td>${fD(f.date)}</td><td>${f.name}</td><td>${f.tipo==='completo'?'Día completo':'Parcial'}</td><td style="font-family:JetBrains Mono;font-weight:600">${f.hrs} HH</td></tr>`});ferH+=`<tr><td colspan="3" style="text-align:right;font-weight:600">Total HH extraordinarias feriados</td><td style="font-family:JetBrains Mono;font-weight:700;color:var(--rd)">${R.ferHrsTotal||0} HH</td></tr></table>`}
+
+  document.getElementById('pV').innerHTML=`
+<div style="text-align:center;border-bottom:2px solid var(--ny);padding-bottom:8px;margin-bottom:14px"><h2 style="font-size:13px;color:var(--ny)">AB SURVEYING SOLUTIONS — EVIDENCIA CÁLCULO DESCANSO</h2><p style="font-size:8px;color:var(--mg)">Anexo RE-OPR-00 · PT-OPR-01 Rev.0</p></div>
+<table class="pt"><tr><th colspan="2" style="text-align:center">1. Identificación</th></tr><tr><th>Proyecto</th><td>${R.proy||'—'}</td></tr><tr><th>Código</th><td>${R.cod||'—'}</td></tr><tr><th>Cliente</th><td>${R.cli||'—'}</td></tr><tr><th>Colaborador</th><td>${R.col||'—'}</td></tr><tr><th>Cargo</th><td>${R.car||'—'}</td></tr></table>
+<table class="pt"><tr><th colspan="2" style="text-align:center">2. Antecedentes</th></tr><tr><th>Movilización</th><td>${fD(R.fi)} a las ${R.hr}:00 (${R.ap})</td></tr><tr><th>Inicio efectivo labores</th><td>${fD(R.p1)}</td></tr><tr><th>Término labores</th><td>${fD(R.ft)}</td></tr><tr><th>Modalidad</th><td>${R.mod==='5x2'?'Jornada Ordinaria (5x2)':'Días Corridos (4x3)'}</td></tr><tr><th>Días efectivos</th><td><strong>${R.dt}</strong></td></tr><tr><th>Feriados trabajados</th><td><strong style="color:var(--rd)">${R.ferTrab||0}</strong> (${R.ferHrsTotal||0} HH extraordinarias)</td></tr></table>
+${ferH}
+<div style="background:#f0f6fc;border:2px solid var(--ny);border-radius:6px;padding:12px;text-align:center;margin:12px 0">
+<div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#666">Descanso Autorizado</div>
+<div style="font-size:24px;font-weight:700;color:var(--ny);font-family:'JetBrains Mono',monospace">${R.dd} días ${R.tp}</div>
+<div style="font-size:10px;margin-top:4px">Inicio: ${startTxt}</div>
+<div style="font-size:10px">Término: ${endTxt}</div>
+${isFr?`<div style="font-size:10px;margin-top:3px">2° período: ${fD(R.dIni2)} → ${fD(R.dFin2)} (inclusive)</div>`:''}
+</div>
+<table class="pt"><tr><th colspan="2" style="text-align:center">3. Detalle</th></tr><tr><th>Modalidad</th><td>${R.mt}</td></tr><tr><th>Cálculo</th><td>${R.det}</td></tr></table>
+<div style="margin-top:10px">${calH}</div>
+<div class="p-sigs" style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px"><div style="border-top:1px solid #333;padding-top:4px;text-align:center;font-size:8px;color:var(--mg)">Líder de Proyectos</div><div style="border-top:1px solid #333;padding-top:4px;text-align:center;font-size:8px;color:var(--mg)">Ingeniero/a de Proyecto</div><div style="border-top:1px solid #333;padding-top:4px;text-align:center;font-size:8px;color:var(--mg)">Profesional HSEC</div><div style="border-top:1px solid #333;padding-top:4px;text-align:center;font-size:8px;color:var(--mg)">Líder de Procesamiento</div></div>
+<div style="text-align:center;margin-top:16px;font-size:7px;color:#999">Generado ${new Date().toLocaleDateString('es-CL')} · contacto@abssolutions.cl</div>`;
+  document.getElementById('pV').style.display='block';
+  setTimeout(()=>{window.print();document.getElementById('pV').style.display='none';document.title='ABSS — Calculadora de Descanso v5'},500);
+}
+
+// ═══ CLEAR ═══
+function limpar(){['f_proy','f_cod','f_cli','f_fi','f_ft'].forEach(i=>{document.getElementById(i).value=''});document.getElementById('f_col').value='';document.getElementById('f_car').value='';document.getElementById('f_area').value='';document.getElementById('m52').checked=true;document.getElementById('f_hr').value='6';uH();document.getElementById('f_vd').value='$33.333';document.getElementById('f_fr').checked=false;document.getElementById('frd').style.display='none';R=null;goS(1)}
+
+// ═══ STORAGE ═══
+function getP(){try{return JSON.parse(localStorage.getItem('abss_v5')||'[]')}catch{return[]}}
+function saveP(d){localStorage.setItem('abss_v5',JSON.stringify(d))}
+
+// ═══ HISTORY ═══
+function rH(){const p=getP();const t=p.length,td=p.reduce((s,x)=>s+(x.dd||0),0),tw=p.reduce((s,x)=>s+(x.dt||0),0),tf=p.reduce((s,x)=>s+(x.ferTrab||0),0);
+document.getElementById('stB').innerHTML=`<div class="si"><div class="v">${t}</div><div class="l">Proyectos</div></div><div class="si"><div class="v">${tw}</div><div class="l">Días trab.</div></div><div class="si"><div class="v">${td}</div><div class="l">Días desc.</div></div><div class="si"><div class="v">${tf}</div><div class="l">Feriados</div></div>`;
+if(!t){document.getElementById('hTbl').innerHTML='<div class="es"><div class="ic" style="font-size:36px">📋</div><strong>Sin registros</strong></div>';return}
+let h='<table><thead><tr><th>Fecha</th><th>Código</th><th>Colaborador</th><th>Mov</th><th>Mod</th><th>Trab</th><th>Desc</th><th>Fer</th><th>HH Fer</th><th>Período</th><th></th></tr></thead><tbody>';
+p.forEach(r=>{const tg=r.mod==='5x2'?'<span class="tag t52">5x2</span>':'<span class="tag t43">4x3</span>';const pe=r.dIni?fD(r.dIni)+'→'+fD(r.dFin):'—';
+h+=`<tr><td>${fD(new Date(r.fecha))}</td><td class="mono">${r.cod||'—'}</td><td>${r.col||'—'}</td><td>${r.ap||'—'}</td><td>${tg}</td><td class="mono">${r.dt}</td><td class="mono" style="font-weight:700;color:var(--ny)">${r.dd}</td><td class="mono" style="color:var(--rd)">${r.ferTrab||0}</td><td class="mono">${r.ferHrsTotal||0}</td><td style="font-size:10px">${pe}</td><td class="act"><button class="btn bo bs" onclick="vD(${r.id})" title="Ver">👁</button><button class="btn bo bs" onclick="prH(${r.id})" title="Imprimir">🖨</button><button class="btn bo bs" onclick="edH(${r.id})" title="Editar">✏️</button><button class="btn bd bs" onclick="dlP(${r.id})" title="Eliminar">✕</button></td></tr>`});
+h+='</tbody></table>';document.getElementById('hTbl').innerHTML=h}
+function dlP(id){if(!confirm('¿Eliminar?'))return;saveP(getP().filter(p=>p.id!==id));rH()}
+function clrH(){if(!confirm('¿Eliminar TODO?'))return;saveP([]);rH()}
+function vD(id){const p=getP().find(x=>x.id===id);if(!p)return;
+let ferL='';if(p.ferDetail&&p.ferDetail.length)ferL=p.ferDetail.map(f=>`<tr><th>${fD(f.date)} ${f.name}</th><td>${f.tipo==='completo'?'Completo':'Parcial'} — ${f.hrs} HH</td></tr>`).join('');else if(p.cFers&&p.cFers.length)ferL='<tr><th>Feriados</th><td>'+p.cFers.map(f=>fD(f)+' '+FERS[f]).join(', ')+'</td></tr>';
+document.getElementById('mC').innerHTML=`<h3>${p.cod||''} — ${p.proy||''}</h3><table class="pt"><tr><th>Colaborador</th><td>${p.col||'—'}</td></tr><tr><th>Movilización</th><td>${fD(p.fi)} ${p.hr}:00 (${p.ap})</td></tr><tr><th>Inicio efectivo</th><td>${fD(p.p1)}</td></tr><tr><th>Término</th><td>${fD(p.ft)}</td></tr><tr><th>Días trab.</th><td>${p.dt}</td></tr><tr><th>Días desc.</th><td><strong style="color:var(--ny)">${p.dd} ${p.tp}</strong></td></tr><tr><th>Feriados trab.</th><td style="color:var(--rd)">${p.ferTrab||0} (${p.ferHrsTotal||0} HH ext.)</td></tr>${ferL}<tr><th>Período</th><td>${p.dIni?fD(p.dIni)+' → '+fD(p.dFin):'—'}</td></tr>${p.dIni2?`<tr><th>2°per.</th><td>${fD(p.dIni2)} → ${fD(p.dFin2)}</td></tr>`:''}<tr><th>Detalle</th><td style="font-size:10px">${p.det||'—'}</td></tr></table><div class="bgg"><button class="btn bo bs" onclick="clMo()">Cerrar</button></div>`;
+document.getElementById('mO').classList.add('sh')}
+function edH(id){const p=getP().find(x=>x.id===id);if(!p)return;document.getElementById('f_proy').value=p.proy||'';document.getElementById('f_cod').value=p.cod||'';document.getElementById('f_cli').value=p.cli||'';document.getElementById('f_col').value=p.col||'';onCol();document.getElementById('f_car').value=p.car||'';document.getElementById('f_area').value=p.area||'';document.getElementById('f_fi').value=p.fi||'';document.getElementById('f_hr').value=p.hr!=null?p.hr:6;uH();document.getElementById('f_ft').value=p.ft||'';if(p.mod==='4x3')document.getElementById('m43').checked=true;else document.getElementById('m52').checked=true;if(p.vd)document.getElementById('f_vd').value='$'+p.vd.toLocaleString('es-CL');saveP(getP().filter(x=>x.id!==id));showV('calc',document.querySelector('.nb'));goS(1)}
+function prH(id){const p=getP().find(x=>x.id===id);if(!p)return;R=p;printAnx()}
+function clMo(){document.getElementById('mO').classList.remove('sh')}
+document.getElementById('mO').addEventListener('click',function(e){if(e.target===this)clMo()});
+
+// ═══ CSV ═══
+function expCSV(){const p=getP();if(!p.length){alert('Sin datos.');return}
+const h=['Fecha','Código','Proyecto','Cliente','Colaborador','Cargo','Movilización','Hora','AM/PM','InicioEfectivo','Término','Modalidad','DíasTrab','DíasDesc','Tipo','FeriadosTrab','HHFeriados','InicioDesc','FinDesc','2°Inicio','2°Fin'];
+let csv='\uFEFF'+h.join(';')+'\n';
+p.forEach(r=>{csv+=[fD(new Date(r.fecha)),r.cod,r.proy,r.cli,r.col,r.car,fD(r.fi),r.hr,r.ap,fD(r.p1),fD(r.ft),r.mod==='5x2'?'Ordinaria':'Corridos',r.dt,r.dd,r.tp,r.ferTrab||0,r.ferHrsTotal||0,r.dIni?fD(r.dIni):'',r.dFin?fD(r.dFin):'',r.dIni2?fD(r.dIni2):'',r.dFin2?fD(r.dFin2):''].map(c=>'"'+(c??'')+'"').join(';')+'\n'});
+const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ABSS_Historial_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url)}
+</script>
+</body>
+</html>
